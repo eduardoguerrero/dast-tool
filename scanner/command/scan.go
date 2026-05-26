@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 
@@ -52,52 +51,6 @@ func init() {
 	rootCmd.Flags().StringArrayVar(&authCookies, "auth-cookie", nil, "Cookie to inject as \"NAME=VALUE\" (repeatable)")
 
 	_ = rootCmd.MarkFlagRequired("url")
-}
-
-func logStep(msg string) {
-	fmt.Printf("[%s] %s\n", time.Now().Format("2005-01-03 16:01:01"), msg)
-}
-
-func printFindings(fs []result.Finding) {
-	if len(fs) == 0 {
-		return
-	}
-
-	severityOrder := []result.Severity{
-		result.Critical,
-		result.High,
-		result.Medium,
-		result.Low,
-		result.Informational,
-	}
-
-	grouped := make(map[result.Severity][]result.Finding, 5)
-	for _, f := range fs {
-		grouped[f.Severity] = append(grouped[f.Severity], f)
-	}
-
-	fmt.Println()
-	fmt.Println("  Findings:")
-	for _, sev := range severityOrder {
-		group, ok := grouped[sev]
-		if !ok {
-			continue
-		}
-		for _, f := range group {
-			urls := f.AffectedURLs
-			if len(urls) == 0 {
-				urls = []string{f.Target}
-			}
-			label := fmt.Sprintf("[%s]", sev)
-			fmt.Printf("  %-12s %-55s %d URL(s)\n", label, f.Title, len(urls))
-			if details {
-				for _, u := range urls {
-					fmt.Printf("               %s\n", u)
-				}
-			}
-		}
-	}
-	fmt.Println()
 }
 
 func runScan(cmd *cobra.Command, args []string) error {
@@ -308,131 +261,6 @@ func runScan(cmd *cobra.Command, args []string) error {
 	}
 
 	return nil
-}
-
-func collapseByRule(fs []result.Finding) []result.Finding {
-	order := make([]string, 0, len(fs))
-	byRule := make(map[string]*result.Finding, len(fs))
-
-	for i := range fs {
-		f := &fs[i]
-		if _, seen := byRule[f.RuleID]; !seen {
-			order = append(order, f.RuleID)
-			copy := *f
-			copy.AffectedURLs = []string{f.Target}
-			byRule[f.RuleID] = &copy
-		} else {
-			rep := byRule[f.RuleID]
-			if !slices.Contains(rep.AffectedURLs, f.Target) {
-				rep.AffectedURLs = append(rep.AffectedURLs, f.Target)
-			}
-		}
-	}
-
-	out := make([]result.Finding, 0, len(order))
-	for _, ruleID := range order {
-		out = append(out, *byRule[ruleID])
-	}
-	return out
-}
-
-func checkFailOn(severity string, s result.Summary) error {
-	type level struct {
-		name  string
-		count int
-	}
-	levels := []level{
-		{"low", s.Low},
-		{"medium", s.Medium},
-		{"high", s.High},
-		{"critical", s.Critical},
-	}
-
-	threshold := -1
-	for i, l := range levels {
-		if l.name == severity {
-			threshold = i
-			break
-		}
-	}
-	if threshold == -1 {
-		return fmt.Errorf("unknown severity %q: must be critical, high, medium, or low", severity)
-	}
-
-	for _, l := range levels[threshold:] {
-		if l.count > 0 {
-			return fmt.Errorf("%d %s finding(s) found (--fail-on %s)", l.count, l.name, severity)
-		}
-	}
-	return nil
-}
-
-func renderProgress(ch <-chan scan.ProgressEvent) {
-	lastPhase := ""
-	lastPct := -1
-	for event := range ch {
-		log.Info().Str("phase", event.Phase).Str("kind", string(event.Kind)).Msg(event.Message)
-		switch event.Kind {
-		case scan.EventStarted:
-			lastPhase = event.Phase
-			lastPct = -1
-			logStep(fmt.Sprintf("[%s] Starting...", event.Phase))
-		case scan.EventSpiderProgress, scan.EventActiveProgress:
-			if event.Percent >= 0 && event.Percent != lastPct {
-				lastPct = event.Percent
-				logStep(fmt.Sprintf("[%s] %d%%", event.Phase, event.Percent))
-			}
-		case scan.EventPassiveProgress:
-			if event.Phase != lastPhase {
-				lastPhase = event.Phase
-				logStep(fmt.Sprintf("[%s] Analysing...", event.Phase))
-			}
-		case scan.EventReportReady:
-			logStep(fmt.Sprintf("[%s] Generating report...", event.Phase))
-		case scan.EventError:
-			logStep(fmt.Sprintf("[%s] Error: %v", event.Phase, event.Err))
-		}
-	}
-}
-
-func buildSummary(fs []result.Finding) result.Summary {
-	s := result.Summary{}
-	for _, f := range fs {
-		switch f.Severity {
-		case result.Critical:
-			s.Critical++
-		case result.High:
-			s.High++
-		case result.Medium:
-			s.Medium++
-		case result.Low:
-			s.Low++
-		case result.Informational:
-			s.Informational++
-		}
-	}
-	return s
-}
-
-func filterBySeverity(fs []result.Finding, min string) ([]result.Finding, error) {
-	order := map[result.Severity]int{
-		result.Informational: 0,
-		result.Low:           1,
-		result.Medium:        2,
-		result.High:          3,
-		result.Critical:      4,
-	}
-	threshold, ok := order[result.Severity(min)]
-	if !ok {
-		return nil, fmt.Errorf("unknown severity %q: must be informational, low, medium, high, or critical", min)
-	}
-	out := make([]result.Finding, 0, len(fs))
-	for _, f := range fs {
-		if order[f.Severity] >= threshold {
-			out = append(out, f)
-		}
-	}
-	return out, nil
 }
 
 func parseScanMode(m string) (scan.ScanMode, error) {
