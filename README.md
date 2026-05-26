@@ -18,6 +18,7 @@ CLI for running DAST scans using the ZAP (Zed Attack Proxy) engine.
 - **False positive suppression** — place a `.dast-ignore` file (YAML or JSON) in your project to suppress known false positives by rule ID or CVE ID. Suppressed findings are excluded from the report and don't count toward `--fail-on` thresholds.
 - **GitHub Actions Step Summary** — when running in GitHub Actions, the tool automatically writes a Markdown summary (target, technologies, severity breakdown, findings table) to the job panel via `$GITHUB_STEP_SUMMARY`. No extra pipeline steps needed — results are visible inline without downloading the SARIF file.
 - **Server CVE lookup** — when a server version is detected (e.g. `Apache/2.4.66`), the tool cross-references it against a built-in database of known CVEs with public exploits or critical CVSS scores. Matching CVEs are injected as findings in the report with severity, description, solution, and NVD reference links — no external service or internet connection required at scan time.
+- **IDOR detection** — `--check-idor` probes numeric GET parameters discovered during the scan (e.g. `?userId=100`, `?account=800003`, `?perfil=42`) by requesting neighboring IDs (±1) with your auth credentials. If the server returns a valid 200 response with different content, it is reported as a high-severity IDOR candidate. Requires `--auth-bearer` or `--auth-cookie` to avoid false positives on public endpoints.
 
 ## Requirements
 
@@ -191,6 +192,51 @@ Example — scanning `http://webdesktop.ufg.edu.sv` with `Apache/2.4.66` detecte
 Each CVE finding includes the CVE ID, severity, description, recommended fix, and direct links to NVD and the vendor advisory in the SARIF report.
 
 **Covered products:** Apache HTTP Server, Apache Tomcat, nginx, IIS. The database focuses on CVEs with public exploits or CVSS ≥ 7.0 to avoid noise.
+
+### IDOR Detection
+
+Use `--check-idor` to probe numeric GET parameters discovered during the scan for Insecure Direct Object Reference vulnerabilities. The check runs after the main scan and uses your auth credentials, so it only tests protected resources.
+
+```bash
+./dist/dast-tool --url "https://target.com" --mode baseline \
+  --auth-cookie "JSESSIONID=CF6B9F2779E5EED5CB03DC6068393416" \
+  --check-idor
+```
+
+For each URL with a suspicious numeric parameter, the tool:
+1. Sends the original request (with auth) and records the response.
+2. Replaces the parameter value with `id+1` and `id-1`.
+3. If the modified request also returns `200` with a different but similarly-sized body, it reports a high-severity IDOR candidate.
+
+**Detected parameter patterns (English + Spanish):**
+
+| Category | Parameters |
+|---|---|
+| User | `userId`, `user_id`, `user`, `uid`, `usuario`, `id_usuario` |
+| Account | `accountId`, `account`, `listAccounts`, `cuenta`, `id_cuenta` |
+| Profile | `profileId`, `profile`, `perfil`, `id_perfil` |
+| Order | `orderId`, `order`, `pedido`, `id_pedido` |
+| Document | `documentId`, `doc_id`, `documento`, `id_documento` |
+| Generic | `id`, `recordId`, `itemId`, `objectId`, `customerId`, `ticketId`, `invoiceId` |
+
+**Requirements:**
+- Requires `--auth-bearer` or `--auth-cookie` — if neither is set the check is skipped with a log message.
+- GET requests only.
+- Works with `--mode baseline` and `--mode full`.
+
+Example output when an IDOR is found:
+
+```
+[11:14:58] Running IDOR probe on discovered URLs...
+[11:14:59] IDOR candidates identified: 1
+
+  Findings:
+  [high]       Possible IDOR — parameter "userId" exposes object by ID   1 URL(s)
+```
+
+The finding includes the original URL, the probed URL, the parameter name, and direct links to the PortSwigger and OWASP IDOR resources.
+
+> **Note:** IDOR detection is heuristic. A `200` response with similar body size is a strong signal but not a guarantee. Always verify findings manually before reporting them.
 
 ### Showing Affected URLs per Finding
 
@@ -372,6 +418,7 @@ Example verbose output:
 | `--detail-url` | `false` | Show affected URLs for each finding in the terminal output |
 | `--verbose`, `-v` | `false` | Show engine startup details and auth confirmation |
 | `--ignore-file` | `.dast-ignore` | Path to YAML/JSON file with rule IDs to suppress |
+| `--check-idor` | `false` | Probe numeric GET parameters for IDOR (requires `--auth-bearer` or `--auth-cookie`) |
 | `--timeout` | `30m` | Maximum scan duration |
 | `--auth-bearer` | | Bearer token — injects `Authorization: Bearer <token>` |
 | `--auth-cookie` | | Cookie as `NAME=VALUE` (repeatable) |

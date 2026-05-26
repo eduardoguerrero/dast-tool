@@ -10,6 +10,7 @@ import (
 
 	"dast-tool/assets"
 	"dast-tool/dast-analysis/cve"
+	"dast-tool/dast-analysis/idor"
 	"dast-tool/dast-analysis/result"
 	"dast-tool/dast-analysis/sarif"
 	"dast-tool/dast-analysis/scan"
@@ -32,6 +33,7 @@ var (
 	authBearer  string
 	authHeaders []string
 	authCookies []string
+	checkIDOR   bool
 )
 
 func init() {
@@ -49,6 +51,7 @@ func init() {
 	rootCmd.Flags().StringVar(&authBearer, "auth-bearer", "", "Bearer token — injects Authorization: Bearer <token> into every request")
 	rootCmd.Flags().StringArrayVar(&authHeaders, "auth-header", nil, "Custom header to inject as \"Name: Value\" (repeatable)")
 	rootCmd.Flags().StringArrayVar(&authCookies, "auth-cookie", nil, "Cookie to inject as \"NAME=VALUE\" (repeatable)")
+	rootCmd.Flags().BoolVar(&checkIDOR, "check-idor", false, "Probe numeric GET parameters for IDOR (requires --auth-bearer or --auth-cookie)")
 
 	_ = rootCmd.MarkFlagRequired("url")
 }
@@ -187,6 +190,21 @@ func runScan(cmd *cobra.Command, args []string) error {
 	if cveFindings := cve.Check(targetURL, allTech); len(cveFindings) > 0 {
 		logStep(fmt.Sprintf("Server CVEs identified: %d (based on detected version)", len(cveFindings)))
 		scanFindings = append(cveFindings, scanFindings...)
+	}
+
+	if checkIDOR {
+		if authBearer == "" && len(authCookies) == 0 {
+			logStep("IDOR check skipped — requires --auth-bearer or --auth-cookie")
+		} else {
+			logStep("Running IDOR probe on discovered URLs...")
+			idorURLs := collectURLsFromFindings(targetURL, scanFindings)
+			if idorFindings := idor.Check(targetURL, idorURLs, cfg.Auth); len(idorFindings) > 0 {
+				logStep(fmt.Sprintf("IDOR candidates identified: %d", len(idorFindings)))
+				scanFindings = append(scanFindings, idorFindings...)
+			} else {
+				logStep("IDOR check complete — no candidates found")
+			}
+		}
 	}
 
 	if collapse {

@@ -7,6 +7,24 @@ import (
 	"dast-tool/dast-analysis/result"
 )
 
+func collectURLsFromFindings(target string, findings []result.Finding) []string {
+	seen := map[string]bool{target: true}
+	urls := []string{target}
+	for _, f := range findings {
+		if f.Target != "" && !seen[f.Target] {
+			seen[f.Target] = true
+			urls = append(urls, f.Target)
+		}
+		for _, u := range f.AffectedURLs {
+			if u != "" && !seen[u] {
+				seen[u] = true
+				urls = append(urls, u)
+			}
+		}
+	}
+	return urls
+}
+
 func collapseByRule(fs []result.Finding) []result.Finding {
 	order := make([]string, 0, len(fs))
 	byRule := make(map[string]*result.Finding, len(fs))
