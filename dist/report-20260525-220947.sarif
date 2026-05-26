@@ -1,0 +1,716 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "DAST Tool",
+          "version": "dev",
+          "rules": [
+            {
+              "id": "40012",
+              "name": "CrossSiteScriptingReflected",
+              "shortDescription": {
+                "text": "Cross Site Scripting (Reflected)"
+              },
+              "fullDescription": {
+                "text": "Cross-site Scripting (XSS) is an attack technique that involves echoing attacker-supplied code into a user's browser instance. A browser instance can be a standard web browser client, or a browser object embedded in a software product such as the browser within WinAmp, an RSS reader, or an email client. The code itself is usually written in HTML/JavaScript, but may also extend to VBScript, ActiveX, Java, Flash, or any other browser-supported technology.When an attacker gets a user's browser to execute his/her code, the code will run within the security context (or zone) of the hosting web site. With this level of privilege, the code has the ability to read, modify and transmit any sensitive data accessible by the browser. A Cross-site Scripted user could have his/her account hijacked (cookie theft), their browser redirected to another location, or possibly shown fraudulent content delivered by the web site they are visiting. Cross-site Scripting attacks essentially compromise the trust relationship between a user and the web site. Applications utilizing browser object instances which load content from the file system may execute code under the local machine zone allowing for system compromise.There are three types of Cross-site Scripting attacks: non-persistent, persistent and DOM-based.Non-persistent attacks and DOM-based attacks require a user to either visit a specially crafted link laced with malicious code, or visit a malicious web page containing a web form, which when posted to the vulnerable site, will mount the attack. Using a malicious form will oftentimes take place when the vulnerable resource only accepts HTTP POST requests. In such a case, the form can be submitted automatically, without the victim's knowledge (e.g. by using JavaScript). Upon clicking on the malicious link or submitting the malicious form, the XSS payload will get echoed back and will get interpreted by the user's browser and execute. Another technique to send almost arbitrary requests (GET and POST) is by using an embedded client, such as Adobe Flash.Persistent attacks occur when the malicious code is submitted to a web site where it's stored for a period of time. Examples of an attacker's favorite targets often include message board posts, web mail messages, and web chat software. The unsuspecting user is not required to interact with any additional site/link (e.g. an attacker site or a malicious link sent via email), just simply view the web page containing the code."
+              },
+              "help": {
+                "text": "Phase: Architecture and DesignUse a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid.Examples of libraries and frameworks that make it easier to generate properly encoded output include Microsoft's Anti-XSS library, the OWASP ESAPI Encoding module, and Apache Wicket.Phases: Implementation; Architecture and DesignUnderstand the context in which your data will be used and the encoding that will be expected. This is especially important when transmitting data between different components, or when generating outputs that can contain multiple encodings at the same time, such as web pages or multi-part mail messages. Study all expected communication protocols and data representations to determine the required encoding strategies.For any data that will be output to another web page, especially any data that was received from external inputs, use the appropriate encoding on all non-alphanumeric characters.Consult the XSS Prevention Cheat Sheet for more details on the types of encoding and escaping that are needed.Phase: Architecture and DesignFor any security checks that are performed on the client side, ensure that these checks are duplicated on the server side, in order to avoid CWE-602. Attackers can bypass the client-side checks by modifying values after the checks have been performed, or by changing the client to remove the client-side checks entirely. Then, these modified values would be submitted to the server.If available, use structured mechanisms that automatically enforce the separation between data and code. These mechanisms may be able to provide the relevant quoting, encoding, and validation automatically, instead of relying on the developer to provide this capability at every point where output is generated.Phase: ImplementationFor every web page that is generated, use and specify a character encoding such as ISO-8859-1 or UTF-8. When an encoding is not specified, the web browser may choose a different encoding by guessing which encoding is actually being used by the web page. This can cause the web browser to treat certain sequences as special, opening up the client to subtle XSS attacks. See CWE-116 for more mitigations related to encoding/escaping.To help mitigate XSS attacks against the user's session cookie, set the session cookie to be HttpOnly. In browsers that support the HttpOnly feature (such as more recent versions of Internet Explorer and Firefox), this attribute can prevent the user's session cookie from being accessible to malicious client-side scripts that use document.cookie. This is not a complete solution, since HttpOnly is not supported by all browsers. More importantly, XMLHTTPRequest and other powerful browser technologies provide read access to HTTP headers, including the Set-Cookie header in which the HttpOnly flag is set.Assume all input is malicious. Use an \"accept known good\" input validation strategy, i.e., use an allow list of acceptable inputs that strictly conform to specifications. Reject any input that does not strictly conform to specifications, or transform it into something that does. Do not rely exclusively on looking for malicious or malformed inputs (i.e., do not rely on a deny list). However, deny lists can be useful for detecting potential attacks or determining which inputs are so malformed that they should be rejected outright.When performing input validation, consider all potentially relevant properties, including length, type of input, the full range of acceptable values, missing or extra inputs, syntax, consistency across related fields, and conformance to business rules. As an example of business rule logic, \"boat\" may be syntactically valid because it only contains alphanumeric characters, but it is not valid if you are expecting colors such as \"red\" or \"blue.\"Ensure that you perform input validation at well-defined interfaces within the application. This will help protect the application even if a component is reused or moved elsewhere."
+              },
+              "properties": {
+                "tags": [
+                  "CWE-79",
+                  "WASC-8"
+                ],
+                "severity": "high",
+                "security-severity": "7.0"
+              }
+            },
+            {
+              "id": "40018",
+              "name": "SQLInjection",
+              "shortDescription": {
+                "text": "SQL Injection"
+              },
+              "fullDescription": {
+                "text": "SQL injection may be possible."
+              },
+              "help": {
+                "text": "Do not trust client side input, even if there is client side validation in place.In general, type check all data on the server side.If the application uses JDBC, use PreparedStatement or CallableStatement, with parameters passed by '?'If the application uses ASP, use ADO Command Objects with strong type checking and parameterized queries.If database Stored Procedures can be used, use them.Do *not* concatenate strings into queries in the stored procedure, or use 'exec', 'exec immediate', or equivalent functionality!Do not create dynamic SQL queries using simple string concatenation.Escape all data received from the client.Apply an 'allow list' of allowed characters, or a 'deny list' of disallowed characters in user input.Apply the principle of least privilege by using the least privileged database user possible.In particular, avoid using the 'sa' or 'db-owner' database users. This does not eliminate SQL injection, but minimizes its impact.Grant the minimum database access that is necessary for the application."
+              },
+              "properties": {
+                "tags": [
+                  "CWE-89",
+                  "WASC-19"
+                ],
+                "severity": "high",
+                "security-severity": "7.0"
+              }
+            },
+            {
+              "id": "10020",
+              "name": "MissingAntiClickjackingHeader",
+              "shortDescription": {
+                "text": "Missing Anti-clickjacking Header"
+              },
+              "fullDescription": {
+                "text": "The response does not protect against 'ClickJacking' attacks. It should include either Content-Security-Policy with 'frame-ancestors' directive or X-Frame-Options."
+              },
+              "help": {
+                "text": "Modern Web browsers support the Content-Security-Policy and X-Frame-Options HTTP headers. Ensure one of them is set on all web pages returned by your site/app.If you expect the page to be framed only by pages on your server (e.g. it's part of a FRAMESET) then you'll want to use SAMEORIGIN, otherwise if you never expect the page to be framed, you should use DENY. Alternatively consider implementing Content Security Policy's \"frame-ancestors\" directive."
+              },
+              "properties": {
+                "tags": [
+                  "CWE-1021",
+                  "WASC-15"
+                ],
+                "severity": "medium",
+                "security-severity": "5.0"
+              }
+            },
+            {
+              "id": "10038",
+              "name": "ContentSecurityPolicyCSPHeaderNotSet",
+              "shortDescription": {
+                "text": "Content Security Policy (CSP) Header Not Set"
+              },
+              "fullDescription": {
+                "text": "Content Security Policy (CSP) is an added layer of security that helps to detect and mitigate certain types of attacks, including Cross Site Scripting (XSS) and data injection attacks. These attacks are used for everything from data theft to site defacement or distribution of malware. CSP provides a set of standard HTTP headers that allow website owners to declare approved sources of content that browsers should be allowed to load on that page — covered types are JavaScript, CSS, HTML frames, fonts, images and embeddable objects such as Java applets, ActiveX, audio and video files."
+              },
+              "help": {
+                "text": "Ensure that your web server, application server, load balancer, etc. is configured to set the Content-Security-Policy header."
+              },
+              "properties": {
+                "tags": [
+                  "CWE-693",
+                  "WASC-15"
+                ],
+                "severity": "medium",
+                "security-severity": "5.0"
+              }
+            },
+            {
+              "id": "10202",
+              "name": "AbsenceOfAntiCSRFTokens",
+              "shortDescription": {
+                "text": "Absence of Anti-CSRF Tokens"
+              },
+              "fullDescription": {
+                "text": "No Anti-CSRF tokens were found in a HTML submission form.A cross-site request forgery is an attack that involves forcing a victim to send an HTTP request to a target destination without their knowledge or intent in order to perform an action as the victim. The underlying cause is application functionality using predictable URL/form actions in a repeatable way. The nature of the attack is that CSRF exploits the trust that a web site has for a user. By contrast, cross-site scripting (XSS) exploits the trust that a user has for a web site. Like XSS, CSRF attacks are not necessarily cross-site, but they can be. Cross-site request forgery is also known as CSRF, XSRF, one-click attack, session riding, confused deputy, and sea surf.CSRF attacks are effective in a number of situations, including: * The victim has an active session on the target site. * The victim is authenticated via HTTP auth on the target site. * The victim is on the same local network as the target site.CSRF has primarily been used to perform an action against a target site using the victim's privileges, but recent techniques have been discovered to disclose information by gaining access to the response. The risk of information disclosure is dramatically increased when the target site is vulnerable to XSS, because XSS can be used as a platform for CSRF, allowing the attack to operate within the bounds of the same-origin policy."
+              },
+              "help": {
+                "text": "Phase: Architecture and DesignUse a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid.For example, use anti-CSRF packages such as the OWASP CSRFGuard.Phase: ImplementationEnsure that your application is free of cross-site scripting issues, because most CSRF defenses can be bypassed using attacker-controlled script.Phase: Architecture and DesignGenerate a unique nonce for each form, place the nonce into the form, and verify the nonce upon receipt of the form. Be sure that the nonce is not predictable (CWE-330).Note that this can be bypassed using XSS.Identify especially dangerous operations. When the user performs a dangerous operation, send a separate confirmation request to ensure that the user intended to perform that operation.Note that this can be bypassed using XSS.Use the ESAPI Session Management control.This control includes a component for CSRF.Do not use the GET method for any request that triggers a state change.Phase: ImplementationCheck the HTTP Referer header to see if the request originated from an expected page. This could break legitimate functionality, because users or proxies may have disabled sending the Referer for privacy reasons."
+              },
+              "properties": {
+                "tags": [
+                  "CWE-352",
+                  "WASC-9"
+                ],
+                "severity": "medium",
+                "security-severity": "5.0"
+              }
+            },
+            {
+              "id": "90003",
+              "name": "SubResourceIntegrityAttributeMissing",
+              "shortDescription": {
+                "text": "Sub Resource Integrity Attribute Missing"
+              },
+              "fullDescription": {
+                "text": "The integrity attribute is missing on a script or link tag served by an external server. The integrity tag prevents an attacker who have gained access to this server from injecting a malicious content."
+              },
+              "help": {
+                "text": "Provide a valid integrity attribute to the tag."
+              },
+              "properties": {
+                "tags": [
+                  "CWE-345",
+                  "WASC-15"
+                ],
+                "severity": "medium",
+                "security-severity": "5.0"
+              }
+            },
+            {
+              "id": "10017",
+              "name": "CrossDomainJavaScriptSourceFileInclusion",
+              "shortDescription": {
+                "text": "Cross-Domain JavaScript Source File Inclusion"
+              },
+              "fullDescription": {
+                "text": "The page includes one or more script files from a third-party domain."
+              },
+              "help": {
+                "text": "Ensure JavaScript source files are loaded from only trusted sources, and the sources can't be controlled by end users of the application."
+              },
+              "properties": {
+                "tags": [
+                  "CWE-829",
+                  "WASC-15"
+                ],
+                "severity": "low",
+                "security-severity": "2.0"
+              }
+            },
+            {
+              "id": "10021",
+              "name": "XContentTypeOptionsHeaderMissing",
+              "shortDescription": {
+                "text": "X-Content-Type-Options Header Missing"
+              },
+              "fullDescription": {
+                "text": "The Anti-MIME-Sniffing header X-Content-Type-Options was not set to 'nosniff'. This allows older versions of Internet Explorer and Chrome to perform MIME-sniffing on the response body, potentially causing the response body to be interpreted and displayed as a content type other than the declared content type. Current (early 2014) and legacy versions of Firefox will use the declared content type (if one is set), rather than performing MIME-sniffing."
+              },
+              "help": {
+                "text": "Ensure that the application/web server sets the Content-Type header appropriately, and that it sets the X-Content-Type-Options header to 'nosniff' for all web pages.If possible, ensure that the end user uses a standards-compliant and modern web browser that does not perform MIME-sniffing at all, or that can be directed by the web application/web server to not perform MIME-sniffing."
+              },
+              "properties": {
+                "tags": [
+                  "CWE-693",
+                  "WASC-15"
+                ],
+                "severity": "low",
+                "security-severity": "2.0"
+              }
+            },
+            {
+              "id": "10036",
+              "name": "ServerLeaksVersionInformationViaServerHTTPResponseHeaderField",
+              "shortDescription": {
+                "text": "Server Leaks Version Information via \"Server\" HTTP Response Header Field"
+              },
+              "fullDescription": {
+                "text": "The web/application server is leaking version information via the \"Server\" HTTP response header. Access to such information may facilitate attackers identifying other vulnerabilities your web/application server is subject to."
+              },
+              "help": {
+                "text": "Ensure that your web server, application server, load balancer, etc. is configured to suppress the \"Server\" header or provide generic details."
+              },
+              "properties": {
+                "tags": [
+                  "CWE-497",
+                  "WASC-13"
+                ],
+                "severity": "low",
+                "security-severity": "2.0"
+              }
+            },
+            {
+              "id": "10054",
+              "name": "CookieWithoutSameSiteAttribute",
+              "shortDescription": {
+                "text": "Cookie without SameSite Attribute"
+              },
+              "fullDescription": {
+                "text": "A cookie has been set without the SameSite attribute, which means that the cookie can be sent as a result of a 'cross-site' request. The SameSite attribute is an effective counter measure to cross-site request forgery, cross-site script inclusion, and timing attacks."
+              },
+              "help": {
+                "text": "Ensure that the SameSite attribute is set to either 'lax' or ideally 'strict' for all cookies."
+              },
+              "properties": {
+                "tags": [
+                  "CWE-1275",
+                  "WASC-13"
+                ],
+                "severity": "low",
+                "security-severity": "2.0"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "40012",
+          "level": "error",
+          "message": {
+            "text": "Cross Site Scripting (Reflected) at http://altoro.testfire.net/search.jsp?query=%3C%2Fp%3E%3CscrIpt%3Ealert%281%29%3B%3C%2FscRipt%3E%3Cp%3E"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/search.jsp?query=%3C%2Fp%3E%3CscrIpt%3Ealert%281%29%3B%3C%2FscRipt%3E%3Cp%3E"
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 1,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/sendFeedback"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/sendFeedback"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "medium",
+            "evidence": "\u003c/p\u003e\u003cscrIpt\u003ealert(1);\u003c/scRipt\u003e\u003cp\u003e",
+            "method": "GET",
+            "parameter": "query"
+          }
+        },
+        {
+          "ruleId": "40018",
+          "level": "error",
+          "message": {
+            "text": "SQL Injection at http://altoro.testfire.net/Documents/JohnSmith/index.jsp?content=inside_careers.htm%27+AND+%271%27%3D%271%27+--+"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/Documents/JohnSmith/index.jsp?content=inside_careers.htm%27+AND+%271%27%3D%271%27+--+"
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 1,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/Privacypolicy.jsp?sec=Careers%27+AND+%271%27%3D%271%27+--+\u0026template=US"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/Privacypolicy.jsp?sec=Careers%27+AND+%271%27%3D%271%27+--+\u0026template=US"
+                }
+              }
+            },
+            {
+              "id": 2,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/images/index.jsp?content=inside_press.htm+AND+1%3D1+--+"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/images/index.jsp?content=inside_press.htm+AND+1%3D1+--+"
+                }
+              }
+            },
+            {
+              "id": 3,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/doLogin"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/doLogin"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "medium",
+            "method": "GET",
+            "otherInfo": "The page results were successfully manipulated using the boolean conditions [inside_careers.htm' AND '1'='1' -- ] and [inside_careers.htm' AND '1'='2' -- ]The parameter value being modified was stripped from the HTML output for the purposes of the comparison.Data was returned for the original parameter.The vulnerability was detected by successfully restricting the data originally returned, by manipulating the parameter.",
+            "parameter": "content"
+          }
+        },
+        {
+          "ruleId": "10020",
+          "level": "warning",
+          "message": {
+            "text": "Missing Anti-clickjacking Header at http://altoro.testfire.net/feedback.jsp"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/feedback.jsp"
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 1,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/index.jsp"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/index.jsp"
+                }
+              }
+            },
+            {
+              "id": 2,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/index.jsp?content=personal_cards.htm"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/index.jsp?content=personal_cards.htm"
+                }
+              }
+            },
+            {
+              "id": 3,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/login.jsp"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/login.jsp"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "medium",
+            "method": "GET",
+            "parameter": "x-frame-options"
+          }
+        },
+        {
+          "ruleId": "10038",
+          "level": "warning",
+          "message": {
+            "text": "Content Security Policy (CSP) Header Not Set at http://altoro.testfire.net"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net"
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 1,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/index.jsp"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/index.jsp"
+                }
+              }
+            },
+            {
+              "id": 2,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/index.jsp?content=personal_loans.htm"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/index.jsp?content=personal_loans.htm"
+                }
+              }
+            },
+            {
+              "id": 3,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/sitemap.xml"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/sitemap.xml"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "high",
+            "method": "GET"
+          }
+        },
+        {
+          "ruleId": "10202",
+          "level": "warning",
+          "message": {
+            "text": "Absence of Anti-CSRF Tokens at http://altoro.testfire.net/feedback.jsp"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/feedback.jsp"
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 1,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/login.jsp"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/login.jsp"
+                }
+              }
+            },
+            {
+              "id": 2,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/subscribe.jsp"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/subscribe.jsp"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "low",
+            "evidence": "\u003cform name=\"cmt\" method=\"post\" action=\"sendFeedback\"\u003e",
+            "method": "GET",
+            "otherInfo": "No known Anti-CSRF token [anticsrf, CSRFToken, __RequestVerificationToken, csrfmiddlewaretoken, authenticity_token, OWASP_CSRFTOKEN, anoncsrf, csrf_token, _csrf, _csrfSecret, __csrf_magic, CSRF, _token, _csrf_token, _csrfToken] was found in the following HTML form: [Form 2: \"cfile\" \"email_addr\" \"name\" \"reset\" \"subject\" \"submit\" ]."
+          }
+        },
+        {
+          "ruleId": "90003",
+          "level": "warning",
+          "message": {
+            "text": "Sub Resource Integrity Attribute Missing at http://altoro.testfire.net/index.jsp?content=personal_investments.htm"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/index.jsp?content=personal_investments.htm"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "high",
+            "evidence": "\u003cscript src=\"http://demo-analytics.testfire.net/urchin.js\" type=\"text/javascript\"\u003e\r\n\t\u003c/script\u003e",
+            "method": "GET"
+          }
+        },
+        {
+          "ruleId": "10017",
+          "level": "note",
+          "message": {
+            "text": "Cross-Domain JavaScript Source File Inclusion at http://altoro.testfire.net/index.jsp?content=personal_investments.htm"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/index.jsp?content=personal_investments.htm"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "medium",
+            "evidence": "\u003cscript src=\"http://demo-analytics.testfire.net/urchin.js\" type=\"text/javascript\"\u003e\r\n\t\u003c/script\u003e",
+            "method": "GET",
+            "parameter": "http://demo-analytics.testfire.net/urchin.js"
+          }
+        },
+        {
+          "ruleId": "10021",
+          "level": "note",
+          "message": {
+            "text": "X-Content-Type-Options Header Missing at http://altoro.testfire.net"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net"
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 1,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/feedback.jsp"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/feedback.jsp"
+                }
+              }
+            },
+            {
+              "id": 2,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/index.jsp"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/index.jsp"
+                }
+              }
+            },
+            {
+              "id": 3,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/index.jsp?content=business_deposit.htm"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/index.jsp?content=business_deposit.htm"
+                }
+              }
+            },
+            {
+              "id": 4,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/login.jsp"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/login.jsp"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "medium",
+            "method": "GET",
+            "otherInfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.At \"High\" threshold this scan rule will not alert on client or server error responses.",
+            "parameter": "x-content-type-options"
+          }
+        },
+        {
+          "ruleId": "10036",
+          "level": "note",
+          "message": {
+            "text": "Server Leaks Version Information via \"Server\" HTTP Response Header Field at http://altoro.testfire.net"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net"
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 1,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/index.jsp"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/index.jsp"
+                }
+              }
+            },
+            {
+              "id": 2,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/index.jsp?content=business_deposit.htm"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/index.jsp?content=business_deposit.htm"
+                }
+              }
+            },
+            {
+              "id": 3,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/robots.txt"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/robots.txt"
+                }
+              }
+            },
+            {
+              "id": 4,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/sitemap.xml"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/sitemap.xml"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "high",
+            "evidence": "Apache-Coyote/1.1",
+            "method": "GET"
+          }
+        },
+        {
+          "ruleId": "10054",
+          "level": "note",
+          "message": {
+            "text": "Cookie without SameSite Attribute at http://altoro.testfire.net"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net"
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 1,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/robots.txt"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/robots.txt"
+                }
+              }
+            },
+            {
+              "id": 2,
+              "message": {
+                "text": "Also affected: http://altoro.testfire.net/sitemap.xml"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://altoro.testfire.net/sitemap.xml"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "medium",
+            "evidence": "Set-Cookie: JSESSIONID",
+            "method": "GET",
+            "parameter": "JSESSIONID"
+          }
+        }
+      ],
+      "invocations": [
+        {
+          "startTimeUtc": "2026-05-26T04:09:47.345863647Z",
+          "endTimeUtc": "2026-05-26T04:12:39.580795418Z",
+          "executionSuccessful": true,
+          "properties": {
+            "detectedTech": [
+              "Apache",
+              "Java"
+            ],
+            "mode": "full",
+            "target": "http://altoro.testfire.net"
+          }
+        }
+      ]
+    }
+  ]
+}
