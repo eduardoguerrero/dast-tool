@@ -1,0 +1,10 @@
+# .dast-ignore
+# Rules listed here are suppressed from the report, terminal output, and --fail-on checks.
+# Use this file for findings that are accepted risks or mitigated by other controls.
+#
+# Supported fields:
+#   ruleId  — ZAP plugin ID (e.g. "10096") or CVE ID (e.g. "CVE-2026-33006")
+#   reason  — optional, documents why this finding is suppressed
+
+ignore:
+  - ruleId: "10096"   # Timestamp Disclosure - Unix: timestamps in HTML are intentional, not sensitive

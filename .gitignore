@@ -1,0 +1,7 @@
+dist/dast-engine
+dist/dast-tool
+dist/dast-tool.exe
+dist/*.json
+dist/logs/
+dist/*.sarif
+.claude
