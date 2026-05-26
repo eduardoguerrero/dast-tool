@@ -27,7 +27,7 @@ CLI for running DAST scans using the ZAP (Zed Attack Proxy) engine.
 
 ## Build
 
-The ZAP engine is **embedded** in the binary. Assets are included in the project under `scanner/cmd/engine/`.
+The ZAP engine is **embedded** in the binary. Assets are included in the project under `scanner/assets/`.
 
 ```bash
 make build
@@ -227,7 +227,7 @@ For each URL with a suspicious numeric parameter, the tool:
 Example output when an IDOR is found:
 
 ```
-[11:14:58] Running IDOR probe on discovered URLs...
+[11:14:58] Running IDOR probe on 125 URL(s)...
 [11:14:59] IDOR candidates identified: 1
 
   Findings:
@@ -298,9 +298,9 @@ Use `--ignore-file` to point to a file in a different location:
 When rules are suppressed, the tool logs it explicitly so the CI output stays auditable:
 
 ```
-[11:14:30] Ignore rules loaded: 3 rule(s) suppressed from .dast-ignore
+[11:14:30] Ignore rules active (3): 10021, 10020, CVE-2026-33006
 ...
-[11:14:55] Suppressed 3 finding(s) via ignore rules
+[11:14:55] Suppressed 3 finding(s) via ignore rules — not included in report or fail-on check
 ```
 
 Suppressed findings are excluded from the SARIF report, the terminal output, the `--fail-on` check, and the GitHub Actions summary — they are invisible to the pipeline, which is the intended behavior for accepted risks.
