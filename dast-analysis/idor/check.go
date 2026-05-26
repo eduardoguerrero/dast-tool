@@ -44,6 +44,34 @@ type probeResult struct {
 	body   []byte
 }
 
+// Candidates returns deduplicated "host/path?param=value" strings for every
+// URL+parameter combination that matches the IDOR pattern and has a numeric
+// value. Useful for preview logging before running the full probe.
+func Candidates(urls []string) []string {
+	var out []string
+	seen := make(map[string]bool)
+	for _, rawURL := range urls {
+		u, err := url.Parse(rawURL)
+		if err != nil || u.RawQuery == "" {
+			continue
+		}
+		for param, values := range u.Query() {
+			if !paramPattern.MatchString(param) {
+				continue
+			}
+			if len(values) == 0 || !numericRe.MatchString(values[0]) {
+				continue
+			}
+			key := u.Host + u.Path + "?" + strings.ToLower(param)
+			if !seen[key] {
+				seen[key] = true
+				out = append(out, u.Host+u.Path+"?"+param+"="+values[0])
+			}
+		}
+	}
+	return out
+}
+
 // Check probes every URL in urls for IDOR via numeric GET parameters.
 // Only runs when auth credentials are present (bearer token or cookies).
 // Returns a finding for each parameter that appears to expose another object
@@ -163,17 +191,17 @@ func replaceParam(u *url.URL, param, newValue string) string {
 func makeFinding(target, origURL, probedURL, param, origID, altID string) result.Finding {
 	h := sha256.Sum256([]byte("IDOR|" + origURL + "|" + param))
 	return result.Finding{
-		ID:          fmt.Sprintf("%x", h[:8]),
-		RuleID:      "IDOR-GET-001",
-		Title:       fmt.Sprintf("Possible IDOR — parameter %q exposes object by ID", param),
-		Severity:    result.High,
-		Confidence:  result.MediumConfidence,
-		Target:      target,
+		ID:           fmt.Sprintf("%x", h[:8]),
+		RuleID:       "IDOR-GET-001",
+		Title:        fmt.Sprintf("Possible IDOR — parameter %q exposes object by ID", param),
+		Severity:     result.High,
+		Confidence:   result.MediumConfidence,
+		Target:       origURL,
 		AffectedURLs: []string{origURL},
-		Method:      "GET",
-		Parameter:   param,
-		Attack:      fmt.Sprintf("%s=%s → probed %s=%s", param, origID, param, altID),
-		Evidence:    fmt.Sprintf("GET %s → 200; GET %s → 200 (different body)", origURL, probedURL),
+		Method:       "GET",
+		Parameter:    param,
+		Attack:       fmt.Sprintf("%s=%s → probed %s=%s", param, origID, param, altID),
+		Evidence:     fmt.Sprintf("GET %s → 200; GET %s → 200 (different body)", origURL, probedURL),
 		Description: "A numeric URL parameter appears to reference an object by a sequential ID " +
 			"without proper authorization checks. Changing the value to a neighboring ID returned " +
 			"a valid 200 response with different content, suggesting another user's data may be " +

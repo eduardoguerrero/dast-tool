@@ -53,6 +53,11 @@ func (c *Client) applySessionConfig() error {
 }
 
 func (c *Client) StartSpider(ctx context.Context, target string) (string, error) {
+	// Increase max depth from ZAP's default (5) to reach deeply nested pages.
+	if _, err := c.raw.Spider().SetOptionMaxDepth(10); err != nil {
+		c.logger.Warn().Err(err).Msg("Could not set spider max depth")
+	}
+
 	resp, err := c.raw.Spider().Scan(target, "", "", "", "")
 	if err != nil {
 		return "", err
@@ -189,6 +194,38 @@ func (c *Client) ListAuthRules(ctx context.Context) []string {
 	}
 	c.logger.Debug().Int("total_rules", len(result.Rules)).Int("auth_rules", len(active)).Msg("Auth verification: replacer rules checked")
 	return active
+}
+
+// DiscoveredURLs returns all URLs in ZAP's sites tree for the given base URL.
+// This covers every URL the spider visited, not just those with findings.
+func (c *Client) DiscoveredURLs(ctx context.Context, baseURL string) ([]string, error) {
+	reqURL := fmt.Sprintf("http://127.0.0.1:%d/JSON/core/view/urls/?apikey=%s&baseurl=%s",
+		c.cfg.Port, c.cfg.APIKey, baseURL)
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	httpClient := &http.Client{Timeout: 30 * time.Second}
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	var result struct {
+		URLs []string `json:"urls"`
+	}
+	if err := json.Unmarshal(body, &result); err != nil {
+		return nil, err
+	}
+	return result.URLs, nil
 }
 
 func (c *Client) Shutdown(ctx context.Context) error {

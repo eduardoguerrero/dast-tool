@@ -151,6 +151,15 @@ func (r *Runner) RawReport() ([]byte, error) {
 	return rawReport, nil
 }
 
+// DiscoveredURLs returns all URLs ZAP visited during the scan for the target.
+// Must be called after Run() completes and before Close().
+func (r *Runner) DiscoveredURLs(ctx context.Context) ([]string, error) {
+	if r.client == nil {
+		return nil, fmt.Errorf("scanner not started")
+	}
+	return r.client.DiscoveredURLs(ctx, r.cfg.TargetURL)
+}
+
 func (r *Runner) LoadedAuthRules() []string {
 	return r.authRuleHeaders
 }

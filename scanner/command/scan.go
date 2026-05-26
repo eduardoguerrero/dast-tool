@@ -181,6 +181,23 @@ func runScan(cmd *cobra.Command, args []string) error {
 
 	renderProgress(progressCh)
 
+	// Collect all URLs ZAP visited during the spider phase.
+	var spiderURLs []string
+	if checkIDOR && (authBearer != "" || len(authCookies) > 0) {
+		if urls, err := runner.DiscoveredURLs(ctx); err == nil {
+			spiderURLs = urls
+		}
+		candidates := idor.Candidates(spiderURLs)
+		if len(candidates) > 0 {
+			logStep(fmt.Sprintf("Spider discovered %d URLs — %d IDOR candidate parameter(s):", len(spiderURLs), len(candidates)))
+			for _, c := range candidates {
+				logStep(fmt.Sprintf("  → %s", c))
+			}
+		} else {
+			logStep(fmt.Sprintf("Spider discovered %d URLs — no IDOR candidate parameters found", len(spiderURLs)))
+		}
+	}
+
 	scanFindings, err := runner.Findings()
 	if err != nil {
 		return fmt.Errorf("scan failed: %w", err)
@@ -196,13 +213,16 @@ func runScan(cmd *cobra.Command, args []string) error {
 		if authBearer == "" && len(authCookies) == 0 {
 			logStep("IDOR check skipped — requires --auth-bearer or --auth-cookie")
 		} else {
-			logStep("Running IDOR probe on discovered URLs...")
-			idorURLs := collectURLsFromFindings(targetURL, scanFindings)
+			idorURLs := spiderURLs
+			if len(idorURLs) == 0 {
+				idorURLs = collectURLsFromFindings(targetURL, scanFindings)
+			}
+			logStep(fmt.Sprintf("Running IDOR probe on %d URL(s)...", len(idorURLs)))
 			if idorFindings := idor.Check(targetURL, idorURLs, cfg.Auth); len(idorFindings) > 0 {
 				logStep(fmt.Sprintf("IDOR candidates identified: %d", len(idorFindings)))
 				scanFindings = append(scanFindings, idorFindings...)
 			} else {
-				logStep("IDOR check complete — no candidates found")
+				logStep("IDOR check complete — no vulnerabilities found")
 			}
 		}
 	}
@@ -274,7 +294,7 @@ func runScan(cmd *cobra.Command, args []string) error {
 	if failOn != "" {
 		if err := checkFailOn(failOn, s); err != nil {
 			logStep(fmt.Sprintf("FAILED: %s", err))
-			os.Exit(1)
+			return &ScanFailedError{Msg: err.Error()}
 		}
 	}
 

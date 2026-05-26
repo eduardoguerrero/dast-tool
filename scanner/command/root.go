@@ -11,12 +11,19 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// ScanFailedError is returned when findings exceed the --fail-on threshold.
+// main.go exits with code 1 on this error; the message is already printed.
+type ScanFailedError struct{ Msg string }
+
+func (e *ScanFailedError) Error() string { return e.Msg }
+
 var rootCmd = &cobra.Command{
-	Use:          "dast-tool",
-	Short:        "DAST Scanner — generates local security reports",
-	Long:         "DAST Scanner runs dynamic application security testing against a target URL and saves findings to a local SARIF file.",
-	Args:         cobra.NoArgs,
-	SilenceUsage: true,
+	Use:           "dast-tool",
+	Short:         "DAST Scanner — generates local security reports",
+	Long:          "DAST Scanner runs dynamic application security testing against a target URL and saves findings to a local SARIF file.",
+	Args:          cobra.NoArgs,
+	SilenceUsage:  true,
+	SilenceErrors: true,
 	Example: `  dast-tool --url "https://example.com"
   dast-tool --url "https://example.com" --mode full --output report.sarif
   dast-tool --url "https://api.example.com" --mode api --openapi ./spec.yaml`,
