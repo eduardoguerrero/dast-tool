@@ -35,7 +35,8 @@ run: build
 		$(ARGS)
 
 test:
-	go test -race ./...
+	(cd dast-analysis && go test -race ./...)
+	(cd scanner && go test -race ./...)
 
 vet:
 	go vet -C dast-analysis ./...

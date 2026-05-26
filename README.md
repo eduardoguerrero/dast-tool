@@ -445,6 +445,30 @@ Option 2 gets the most out of the SARIF format — findings appear in **Security
 
 > `if: always()` is important in both cases: if the scan exits with code `1` due to `--fail-on`, the step fails but the artifact is still uploaded.
 
+## Running Tests
+
+Unit tests cover pure-logic functions across both modules (CVE lookup, severity filtering, finding manipulation, false positive suppression, ZAP report parsing, and more).
+
+```bash
+make test
+```
+
+This runs all tests in both modules (`dast-analysis` and `scanner`) with the race detector enabled.
+
+To run a specific package:
+
+```bash
+cd dast-analysis && go test ./cve/...
+cd dast-analysis && go test ./result/...
+cd scanner       && go test ./command/...
+```
+
+To run a single test by name:
+
+```bash
+cd scanner && go test ./command/... -run TestCollapseByRule
+```
+
 ## Clean
 
 ```bash
